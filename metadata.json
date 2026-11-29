@@ -1,0 +1,6 @@
+{
+  "name": "RotaCarga",
+  "description": "Sistema operacional inteligente de gestão autônoma de frotas, rastreamento em tempo real, otimização de rotas com IA e prospecção de cargas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,556 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCreatorAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'adevairn576@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.role in ['DRIVER', 'COMPANY', 'ADMIN'] &&
+             (data.role != 'ADMIN' || isCreatorAdmin()) &&
+             data.companyOrVehicleName is string && data.companyOrVehicleName.size() >= 1 && data.companyOrVehicleName.size() <= 140 &&
+             data.documentId is string && data.documentId.size() >= 1 && data.documentId.size() <= 80 &&
+             data.preferredCorridor is string && data.preferredCorridor.size() >= 1 && data.preferredCorridor.size() <= 140 &&
+             data.subscriptionPlanId in ['FREE_TRIAL', 'DRIVER_PRO', 'COMPANY_FLEET', 'ENTERPRISE_FLEET', 'CREATOR_OWNER'] &&
+             (data.subscriptionPlanId != 'CREATOR_OWNER' || isCreatorAdmin()) &&
+             data.subscriptionStatus in ['TRIAL', 'ACTIVE', 'PAST_DUE', 'CANCELED'] &&
+             data.twoFactorEnabled is bool &&
+             data.totpSecret is string && data.totpSecret.size() >= 8 && data.totpSecret.size() <= 64 &&
+             data.backupCode is string && data.backupCode.size() >= 6 && data.backupCode.size() <= 32 &&
+             (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 500));
+    }
+
+    function isValidPlatformSubscription(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.subscriberName is string && data.subscriberName.size() >= 1 && data.subscriberName.size() <= 120 &&
+             data.subscriberEmail is string && data.subscriberEmail.size() >= 3 && data.subscriberEmail.size() <= 160 &&
+             data.subscriberRole in ['DRIVER', 'COMPANY', 'ADMIN'] &&
+             (data.subscriberRole != 'ADMIN' || isCreatorAdmin()) &&
+             data.planId in ['FREE_TRIAL', 'DRIVER_PRO', 'COMPANY_FLEET', 'ENTERPRISE_FLEET', 'CREATOR_OWNER'] &&
+             (data.planId != 'CREATOR_OWNER' || isCreatorAdmin()) &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 80 &&
+             data.monthlyPriceBrl is number && data.monthlyPriceBrl >= 0 && data.monthlyPriceBrl <= 50000 &&
+             data.creatorSharePct is number && data.creatorSharePct >= 0 && data.creatorSharePct <= 100 &&
+             data.status in ['TRIAL', 'ACTIVE', 'PAST_DUE', 'CANCELED'] &&
+             data.billingCycle in ['MONTHLY', 'ANNUAL'] &&
+             data.autoRenew is bool &&
+             data.paymentMethodSummary is string && data.paymentMethodSummary.size() >= 1 && data.paymentMethodSummary.size() <= 120 &&
+             data.nextBillingDateLabel is string && data.nextBillingDateLabel.size() >= 1 && data.nextBillingDateLabel.size() <= 60;
+    }
+
+    function isValidTruck(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.plate is string && data.plate.size() >= 3 && data.plate.size() <= 20 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+             data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 80 &&
+             data.currentCity is string && data.currentCity.size() >= 1 && data.currentCity.size() <= 80 &&
+             data.destinationCity is string && data.destinationCity.size() >= 1 && data.destinationCity.size() <= 80 &&
+             data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+             data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+             data.speedKmh is int && data.speedKmh >= 0 && data.speedKmh <= 200 &&
+             data.fuelLevelPct is int && data.fuelLevelPct >= 0 && data.fuelLevelPct <= 100 &&
+             data.fuelEfficiencyKmL is number && data.fuelEfficiencyKmL > 0 && data.fuelEfficiencyKmL <= 20 &&
+             data.capacityTons is number && data.capacityTons >= 0.5 && data.capacityTons <= 120 &&
+             data.usedCapacityTons is number && data.usedCapacityTons >= 0 && data.usedCapacityTons <= data.capacityTons &&
+             data.odometerKm is int && data.odometerKm >= 0 && data.odometerKm <= 5000000 &&
+             data.status in ['AVAILABLE_EMPTY', 'IN_TRANSIT', 'LOADING', 'MAINTENANCE'] &&
+             data.aiOptimized is bool;
+    }
+
+    function isValidCargoLoad(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.clientCompany is string && data.clientCompany.size() >= 1 && data.clientCompany.size() <= 120 &&
+             data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 80 &&
+             data.destinationCity is string && data.destinationCity.size() >= 1 && data.destinationCity.size() <= 80 &&
+             data.originLat is number && data.originLat >= -90 && data.originLat <= 90 &&
+             data.originLng is number && data.originLng >= -180 && data.originLng <= 180 &&
+             data.distanceKm is int && data.distanceKm >= 1 && data.distanceKm <= 15000 &&
+             data.weightTons is number && data.weightTons > 0 && data.weightTons <= 120 &&
+             data.freightValueBrl is number && data.freightValueBrl > 0 && data.freightValueBrl <= 5000000 &&
+             data.cargoType is string && data.cargoType.size() >= 1 && data.cargoType.size() <= 80 &&
+             data.aiMatchScore is int && data.aiMatchScore >= 0 && data.aiMatchScore <= 100 &&
+             data.status in ['OPEN', 'MATCHED', 'IN_PROGRESS', 'DELIVERED'] &&
+             (!('assignedTruckPlate' in data) || (data.assignedTruckPlate is string && data.assignedTruckPlate.size() <= 20));
+    }
+
+    function isValidRouteHistory(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.truckPlate is string && data.truckPlate.size() >= 3 && data.truckPlate.size() <= 20 &&
+             data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 80 &&
+             data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 80 &&
+             data.destinationCity is string && data.destinationCity.size() >= 1 && data.destinationCity.size() <= 80 &&
+             data.distanceKm is int && data.distanceKm >= 1 && data.distanceKm <= 15000 &&
+             data.durationHours is number && data.durationHours > 0 && data.durationHours <= 500 &&
+             data.fuelUsedLiters is number && data.fuelUsedLiters >= 0 && data.fuelUsedLiters <= 50000 &&
+             data.fuelSavedLiters is number && data.fuelSavedLiters >= 0 && data.fuelSavedLiters <= 50000 &&
+             data.fuelCostSavedBrl is number && data.fuelCostSavedBrl >= 0 && data.fuelCostSavedBrl <= 500000 &&
+             data.revenueBrl is number && data.revenueBrl >= 0 && data.revenueBrl <= 5000000 &&
+             data.optimizedByAi is bool &&
+             data.waypointsSummary is string && data.waypointsSummary.size() >= 1 && data.waypointsSummary.size() <= 300;
+    }
+
+    function isValidSalesLead(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.targetType in ['COMPANY', 'DRIVER'] &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+             data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80 &&
+             data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 80 &&
+             data.fleetOrTruckInfo is string && data.fleetOrTruckInfo.size() >= 1 && data.fleetOrTruckInfo.size() <= 140 &&
+             data.corridor is string && data.corridor.size() >= 1 && data.corridor.size() <= 120 &&
+             data.estimatedMonthlyBrl is number && data.estimatedMonthlyBrl >= 0 && data.estimatedMonthlyBrl <= 10000000 &&
+             data.aiPriorityScore is int && data.aiPriorityScore >= 0 && data.aiPriorityScore <= 100 &&
+             data.stage in ['PROSPECTING', 'PITCH_SENT', 'NEGOTIATION', 'CLOSED_WON'] &&
+             data.lastPitchSummary is string && data.lastPitchSummary.size() >= 1 && data.lastPitchSummary.size() <= 500;
+    }
+
+    function isValidFreightNegotiation(data) {
+      return data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             data.companyUserId is string && data.companyUserId.size() >= 1 && data.companyUserId.size() <= 128 &&
+             data.driverUserId is string && data.driverUserId.size() >= 1 && data.driverUserId.size() <= 128 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 4 &&
+             data.openMarketplace is bool &&
+             data.loadTitle is string && data.loadTitle.size() >= 1 && data.loadTitle.size() <= 120 &&
+             data.cargoType is string && data.cargoType.size() >= 1 && data.cargoType.size() <= 80 &&
+             data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 80 &&
+             data.destinationCity is string && data.destinationCity.size() >= 1 && data.destinationCity.size() <= 80 &&
+             data.distanceKm is int && data.distanceKm >= 1 && data.distanceKm <= 15000 &&
+             data.weightTons is number && data.weightTons > 0 && data.weightTons <= 120 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+             data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 120 &&
+             data.truckPlate is string && data.truckPlate.size() >= 1 && data.truckPlate.size() <= 24 &&
+             data.pickupWindow is string && data.pickupWindow.size() >= 1 && data.pickupWindow.size() <= 80 &&
+             data.deliveryDeadline is string && data.deliveryDeadline.size() >= 1 && data.deliveryDeadline.size() <= 80 &&
+             data.loadingToleranceHours is int && data.loadingToleranceHours >= 0 && data.loadingToleranceHours <= 72 &&
+             data.proposedFreightBrl is number && data.proposedFreightBrl >= 100 && data.proposedFreightBrl <= 5000000 &&
+             data.advancePaymentPct is int && data.advancePaymentPct >= 0 && data.advancePaymentPct <= 100 &&
+             data.paymentTerms is string && data.paymentTerms.size() >= 1 && data.paymentTerms.size() <= 100 &&
+             data.tollIncluded is bool &&
+             data.tollValueBrl is number && data.tollValueBrl >= 0 && data.tollValueBrl <= 50000 &&
+             data.unloadingFeeBrl is number && data.unloadingFeeBrl >= 0 && data.unloadingFeeBrl <= 50000 &&
+             data.detentionHourlyRateBrl is number && data.detentionHourlyRateBrl >= 0 && data.detentionHourlyRateBrl <= 5000 &&
+             data.insuranceAndTaxPct is number && data.insuranceAndTaxPct >= 0 && data.insuranceAndTaxPct <= 40 &&
+             data.lastProposerUid is string && data.lastProposerUid.size() >= 1 && data.lastProposerUid.size() <= 128 &&
+             data.lastProposerRole in ['COMPANY', 'DRIVER'] &&
+             data.roundCount is int && data.roundCount >= 1 && data.roundCount <= 100 &&
+             data.status in ['OPEN_OFFER', 'COUNTER_PROPOSAL', 'AGREED', 'REJECTED'] &&
+             data.agreedByCompany is bool &&
+             data.agreedByDriver is bool &&
+             data.lastNotes is string && data.lastNotes.size() >= 1 && data.lastNotes.size() <= 400;
+    }
+
+    function isValidNegotiationProposal(data) {
+      return data.proposerUid is string && data.proposerUid.size() >= 1 && data.proposerUid.size() <= 128 &&
+             data.proposerName is string && data.proposerName.size() >= 1 && data.proposerName.size() <= 120 &&
+             data.proposerRole in ['COMPANY', 'DRIVER'] &&
+             data.roundNumber is int && data.roundNumber >= 1 && data.roundNumber <= 100 &&
+             data.pickupWindow is string && data.pickupWindow.size() >= 1 && data.pickupWindow.size() <= 80 &&
+             data.deliveryDeadline is string && data.deliveryDeadline.size() >= 1 && data.deliveryDeadline.size() <= 80 &&
+             data.loadingToleranceHours is int && data.loadingToleranceHours >= 0 && data.loadingToleranceHours <= 72 &&
+             data.proposedFreightBrl is number && data.proposedFreightBrl >= 100 && data.proposedFreightBrl <= 5000000 &&
+             data.advancePaymentPct is int && data.advancePaymentPct >= 0 && data.advancePaymentPct <= 100 &&
+             data.paymentTerms is string && data.paymentTerms.size() >= 1 && data.paymentTerms.size() <= 100 &&
+             data.tollIncluded is bool &&
+             data.tollValueBrl is number && data.tollValueBrl >= 0 && data.tollValueBrl <= 50000 &&
+             data.unloadingFeeBrl is number && data.unloadingFeeBrl >= 0 && data.unloadingFeeBrl <= 50000 &&
+             data.detentionHourlyRateBrl is number && data.detentionHourlyRateBrl >= 0 && data.detentionHourlyRateBrl <= 5000 &&
+             data.insuranceAndTaxPct is number && data.insuranceAndTaxPct >= 0 && data.insuranceAndTaxPct <= 40 &&
+             data.notes is string && data.notes.size() >= 1 && data.notes.size() <= 400;
+    }
+
+    function isValidNotificationAlert(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+             data.severity in ['URGENT', 'OPPORTUNITY', 'SUCCESS', 'SECURITY'] &&
+             data.read is bool;
+    }
+
+    // --- Top-Level Platform Subscriptions (Creator Admin Revenue & Subscriber Billing) ---
+
+    match /platform_subscriptions/{subscriptionId} {
+      allow get: if isValidId(subscriptionId) && (isOwner(subscriptionId) || isCreatorAdmin());
+      allow list: if isCreatorAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isOwner(subscriptionId) &&
+                       isValidId(subscriptionId) &&
+                       incoming().userId == subscriptionId &&
+                       incoming().keys().hasAll([
+                         'userId', 'subscriberName', 'subscriberEmail', 'subscriberRole',
+                         'planId', 'planName', 'monthlyPriceBrl', 'creatorSharePct',
+                         'status', 'billingCycle', 'autoRenew', 'paymentMethodSummary',
+                         'nextBillingDateLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'subscriberName', 'subscriberEmail', 'subscriberRole',
+                         'planId', 'planName', 'monthlyPriceBrl', 'creatorSharePct',
+                         'status', 'billingCycle', 'autoRenew', 'paymentMethodSummary',
+                         'nextBillingDateLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPlatformSubscription(incoming());
+
+      allow update: if isValidId(subscriptionId) &&
+                       (isOwner(subscriptionId) || isCreatorAdmin()) &&
+                       isValidPlatformSubscription(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'subscriberName', 'subscriberRole', 'planId', 'planName',
+                         'monthlyPriceBrl', 'status', 'billingCycle', 'autoRenew',
+                         'paymentMethodSummary', 'nextBillingDateLabel', 'updatedAt'
+                       ]);
+
+      allow delete: if isCreatorAdmin() && isValidId(subscriptionId);
+    }
+
+    // --- Top-Level Bilateral Freight Negotiations (Company <-> Driver) ---
+
+    match /freight_negotiations/{negotiationId} {
+      allow get: if isSignedIn() &&
+                    isValidId(negotiationId) &&
+                    (existing().openMarketplace == true ||
+                     request.auth.uid in existing().participantUids ||
+                     isCreatorAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().openMarketplace == true ||
+                      request.auth.uid in existing().participantUids ||
+                      isCreatorAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       incoming().creatorUid == request.auth.uid &&
+                       incoming().lastProposerUid == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().keys().hasAll([
+                         'creatorUid', 'companyUserId', 'driverUserId', 'participantUids', 'openMarketplace',
+                         'loadTitle', 'cargoType', 'originCity', 'destinationCity', 'distanceKm', 'weightTons',
+                         'companyName', 'driverName', 'truckPlate', 'pickupWindow', 'deliveryDeadline',
+                         'loadingToleranceHours', 'proposedFreightBrl', 'advancePaymentPct', 'paymentTerms',
+                         'tollIncluded', 'tollValueBrl', 'unloadingFeeBrl', 'detentionHourlyRateBrl',
+                         'insuranceAndTaxPct', 'lastProposerUid', 'lastProposerRole', 'roundCount',
+                         'status', 'agreedByCompany', 'agreedByDriver', 'lastNotes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'creatorUid', 'companyUserId', 'driverUserId', 'participantUids', 'openMarketplace',
+                         'loadTitle', 'cargoType', 'originCity', 'destinationCity', 'distanceKm', 'weightTons',
+                         'companyName', 'driverName', 'truckPlate', 'pickupWindow', 'deliveryDeadline',
+                         'loadingToleranceHours', 'proposedFreightBrl', 'advancePaymentPct', 'paymentTerms',
+                         'tollIncluded', 'tollValueBrl', 'unloadingFeeBrl', 'detentionHourlyRateBrl',
+                         'insuranceAndTaxPct', 'lastProposerUid', 'lastProposerRole', 'roundCount',
+                         'status', 'agreedByCompany', 'agreedByDriver', 'lastNotes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidFreightNegotiation(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       existing().status in ['OPEN_OFFER', 'COUNTER_PROPOSAL'] &&
+                       (existing().openMarketplace == true ||
+                        request.auth.uid in existing().participantUids ||
+                        isCreatorAdmin()) &&
+                       isValidFreightNegotiation(incoming()) &&
+                       incoming().creatorUid == existing().creatorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().creatorUid in incoming().participantUids &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().lastProposerUid == request.auth.uid &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyUserId', 'driverUserId', 'participantUids', 'openMarketplace',
+                         'companyName', 'driverName', 'truckPlate',
+                         'pickupWindow', 'deliveryDeadline', 'loadingToleranceHours',
+                         'proposedFreightBrl', 'advancePaymentPct', 'paymentTerms',
+                         'tollIncluded', 'tollValueBrl', 'unloadingFeeBrl',
+                         'detentionHourlyRateBrl', 'insuranceAndTaxPct',
+                         'lastProposerUid', 'lastProposerRole', 'roundCount',
+                         'status', 'agreedByCompany', 'agreedByDriver', 'lastNotes', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       (existing().creatorUid == request.auth.uid || isCreatorAdmin());
+
+      match /proposals/{proposalId} {
+        allow get, list: if isSignedIn() &&
+                            isValidId(negotiationId) &&
+                            (get(/databases/$(database)/documents/freight_negotiations/$(negotiationId)).data.openMarketplace == true ||
+                             request.auth.uid in get(/databases/$(database)/documents/freight_negotiations/$(negotiationId)).data.participantUids ||
+                             isCreatorAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(negotiationId) &&
+                         isValidId(proposalId) &&
+                         incoming().proposerUid == request.auth.uid &&
+                         (get(/databases/$(database)/documents/freight_negotiations/$(negotiationId)).data.openMarketplace == true ||
+                          request.auth.uid in get(/databases/$(database)/documents/freight_negotiations/$(negotiationId)).data.participantUids ||
+                          isCreatorAdmin()) &&
+                         incoming().keys().hasAll([
+                           'proposerUid', 'proposerName', 'proposerRole', 'roundNumber',
+                           'pickupWindow', 'deliveryDeadline', 'loadingToleranceHours',
+                           'proposedFreightBrl', 'advancePaymentPct', 'paymentTerms',
+                           'tollIncluded', 'tollValueBrl', 'unloadingFeeBrl',
+                           'detentionHourlyRateBrl', 'insuranceAndTaxPct', 'notes', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'proposerUid', 'proposerName', 'proposerRole', 'roundNumber',
+                           'pickupWindow', 'deliveryDeadline', 'loadingToleranceHours',
+                           'proposedFreightBrl', 'advancePaymentPct', 'paymentTerms',
+                           'tollIncluded', 'tollValueBrl', 'unloadingFeeBrl',
+                           'detentionHourlyRateBrl', 'insuranceAndTaxPct', 'notes', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidNegotiationProposal(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // --- User-Scoped Collections ---
+
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isCreatorAdmin()) && isValidId(userId);
+      allow list: if isCreatorAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'role', 'companyOrVehicleName',
+                         'documentId', 'preferredCorridor', 'subscriptionPlanId', 'subscriptionStatus',
+                         'twoFactorEnabled', 'totpSecret', 'backupCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'role', 'companyOrVehicleName',
+                         'documentId', 'preferredCorridor', 'subscriptionPlanId', 'subscriptionStatus',
+                         'twoFactorEnabled', 'totpSecret', 'backupCode', 'avatarUri', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if (isOwner(userId) || isCreatorAdmin()) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'role', 'companyOrVehicleName', 'documentId',
+                         'preferredCorridor', 'subscriptionPlanId', 'subscriptionStatus',
+                         'twoFactorEnabled', 'avatarUri', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: trucks
+      match /trucks/{truckId} {
+        allow get: if isOwner(userId) && isValidId(truckId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(truckId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'plate', 'model', 'driverName', 'currentCity', 'destinationCity',
+                           'lat', 'lng', 'speedKmh', 'fuelLevelPct', 'fuelEfficiencyKmL',
+                           'capacityTons', 'usedCapacityTons', 'odometerKm', 'status', 'aiOptimized',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'plate', 'model', 'driverName', 'currentCity', 'destinationCity',
+                           'lat', 'lng', 'speedKmh', 'fuelLevelPct', 'fuelEfficiencyKmL',
+                           'capacityTons', 'usedCapacityTons', 'odometerKm', 'status', 'aiOptimized',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTruck(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(truckId) &&
+                         isValidTruck(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentCity', 'destinationCity', 'lat', 'lng', 'speedKmh',
+                           'fuelLevelPct', 'fuelEfficiencyKmL', 'usedCapacityTons',
+                           'odometerKm', 'status', 'aiOptimized', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(truckId);
+      }
+
+      // Subcollection: loads
+      match /loads/{loadId} {
+        allow get: if isOwner(userId) && isValidId(loadId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(loadId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'clientCompany', 'originCity', 'destinationCity',
+                           'originLat', 'originLng', 'distanceKm', 'weightTons', 'freightValueBrl',
+                           'cargoType', 'aiMatchScore', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'clientCompany', 'originCity', 'destinationCity',
+                           'originLat', 'originLng', 'distanceKm', 'weightTons', 'freightValueBrl',
+                           'cargoType', 'aiMatchScore', 'status', 'assignedTruckPlate',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCargoLoad(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(loadId) &&
+                         isValidCargoLoad(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         existing().status != 'DELIVERED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'assignedTruckPlate', 'aiMatchScore', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(loadId);
+      }
+
+      // Subcollection: route_history
+      match /route_history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'truckPlate', 'driverName', 'originCity', 'destinationCity',
+                           'distanceKm', 'durationHours', 'fuelUsedLiters', 'fuelSavedLiters',
+                           'fuelCostSavedBrl', 'revenueBrl', 'optimizedByAi', 'waypointsSummary',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'truckPlate', 'driverName', 'originCity', 'destinationCity',
+                           'distanceKm', 'durationHours', 'fuelUsedLiters', 'fuelSavedLiters',
+                           'fuelCostSavedBrl', 'revenueBrl', 'optimizedByAi', 'waypointsSummary',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidRouteHistory(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(historyId);
+      }
+
+      // Subcollection: sales_leads (Companies & Drivers)
+      match /sales_leads/{leadId} {
+        allow get: if isOwner(userId) && isValidId(leadId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(leadId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'targetType', 'companyName', 'sector', 'contactName',
+                           'fleetOrTruckInfo', 'corridor', 'estimatedMonthlyBrl', 'aiPriorityScore',
+                           'stage', 'lastPitchSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'targetType', 'companyName', 'sector', 'contactName',
+                           'fleetOrTruckInfo', 'corridor', 'estimatedMonthlyBrl', 'aiPriorityScore',
+                           'stage', 'lastPitchSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidSalesLead(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(leadId) &&
+                         isValidSalesLead(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stage', 'lastPitchSummary', 'aiPriorityScore', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(leadId);
+      }
+
+      // Subcollection: alerts
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'message', 'severity', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'message', 'severity', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidNotificationAlert(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidNotificationAlert(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

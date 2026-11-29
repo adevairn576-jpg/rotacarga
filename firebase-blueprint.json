@@ -1,0 +1,408 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil autenticado de motorista, empresa gestora de frota ou criador administrador com 2FA TOTP e assinatura.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID do proprietário"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nome completo ou razão social"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "E-mail autenticado"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["DRIVER", "COMPANY", "ADMIN"],
+          "description": "Perfil de operação"
+        },
+        "companyOrVehicleName": {
+          "type": "string",
+          "description": "Modelo/placa do caminhão ou nome da transportadora"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "ANTT/CNH ou CNPJ"
+        },
+        "preferredCorridor": {
+          "type": "string",
+          "description": "Corredor de atuação preferencial"
+        },
+        "subscriptionPlanId": {
+          "type": "string",
+          "enum": ["FREE_TRIAL", "DRIVER_PRO", "COMPANY_FLEET", "ENTERPRISE_FLEET", "CREATOR_OWNER"],
+          "description": "Plano de assinatura ativo"
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["TRIAL", "ACTIVE", "PAST_DUE", "CANCELED"],
+          "description": "Status da assinatura SaaS"
+        },
+        "twoFactorEnabled": {
+          "type": "boolean",
+          "description": "Indica se 2FA TOTP está ativo"
+        },
+        "totpSecret": {
+          "type": "string",
+          "description": "Chave Base32 TOTP para verificação em duas etapas"
+        },
+        "backupCode": {
+          "type": "string",
+          "description": "Código de backup de emergência 2FA"
+        },
+        "avatarUri": {
+          "type": "string",
+          "description": "URI opcional da foto do perfil"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "role",
+        "companyOrVehicleName",
+        "documentId",
+        "preferredCorridor",
+        "subscriptionPlanId",
+        "subscriptionStatus",
+        "twoFactorEnabled",
+        "totpSecret",
+        "backupCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlatformSubscription": {
+      "title": "PlatformSubscription",
+      "description": "Assinatura mensal SaaS de motoristas e empresas revertida ao administrador e criador do aplicativo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subscriberName": { "type": "string" },
+        "subscriberEmail": { "type": "string" },
+        "subscriberRole": {
+          "type": "string",
+          "enum": ["DRIVER", "COMPANY", "ADMIN"]
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["FREE_TRIAL", "DRIVER_PRO", "COMPANY_FLEET", "ENTERPRISE_FLEET", "CREATOR_OWNER"]
+        },
+        "planName": { "type": "string" },
+        "monthlyPriceBrl": { "type": "number" },
+        "creatorSharePct": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["TRIAL", "ACTIVE", "PAST_DUE", "CANCELED"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["MONTHLY", "ANNUAL"]
+        },
+        "autoRenew": { "type": "boolean" },
+        "paymentMethodSummary": { "type": "string" },
+        "nextBillingDateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subscriberName", "subscriberEmail", "subscriberRole",
+        "planId", "planName", "monthlyPriceBrl", "creatorSharePct",
+        "status", "billingCycle", "autoRenew", "paymentMethodSummary",
+        "nextBillingDateLabel", "createdAt", "updatedAt"
+      ]
+    },
+    "Truck": {
+      "title": "Truck",
+      "description": "Veículo da frota com telemetria GPS, eficiência de diesel e capacidade livre.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plate": { "type": "string" },
+        "model": { "type": "string" },
+        "driverName": { "type": "string" },
+        "currentCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "speedKmh": { "type": "integer" },
+        "fuelLevelPct": { "type": "integer" },
+        "fuelEfficiencyKmL": { "type": "number" },
+        "capacityTons": { "type": "number" },
+        "usedCapacityTons": { "type": "number" },
+        "odometerKm": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["AVAILABLE_EMPTY", "IN_TRANSIT", "LOADING", "MAINTENANCE"]
+        },
+        "aiOptimized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "plate", "model", "driverName", "currentCity", "destinationCity",
+        "lat", "lng", "speedKmh", "fuelLevelPct", "fuelEfficiencyKmL",
+        "capacityTons", "usedCapacityTons", "odometerKm", "status", "aiOptimized",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CargoLoad": {
+      "title": "CargoLoad",
+      "description": "Oferta de carga para matchmaking em tempo real por proximidade e espaço livre.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "clientCompany": { "type": "string" },
+        "originCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "originLat": { "type": "number" },
+        "originLng": { "type": "number" },
+        "distanceKm": { "type": "integer" },
+        "weightTons": { "type": "number" },
+        "freightValueBrl": { "type": "number" },
+        "cargoType": { "type": "string" },
+        "aiMatchScore": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "MATCHED", "IN_PROGRESS", "DELIVERED"]
+        },
+        "assignedTruckPlate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "clientCompany", "originCity", "destinationCity",
+        "originLat", "originLng", "distanceKm", "weightTons", "freightValueBrl",
+        "cargoType", "aiMatchScore", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "RouteHistory": {
+      "title": "RouteHistory",
+      "description": "Registro completo de rota concluída com economia de diesel e receita.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "truckPlate": { "type": "string" },
+        "driverName": { "type": "string" },
+        "originCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "distanceKm": { "type": "integer" },
+        "durationHours": { "type": "number" },
+        "fuelUsedLiters": { "type": "number" },
+        "fuelSavedLiters": { "type": "number" },
+        "fuelCostSavedBrl": { "type": "number" },
+        "revenueBrl": { "type": "number" },
+        "optimizedByAi": { "type": "boolean" },
+        "waypointsSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "truckPlate", "driverName", "originCity", "destinationCity",
+        "distanceKm", "durationHours", "fuelUsedLiters", "fuelSavedLiters",
+        "fuelCostSavedBrl", "revenueBrl", "optimizedByAi", "waypointsSummary",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SalesLead": {
+      "title": "SalesLead",
+      "description": "Lead comercial para prospecção autônoma de empresas embarcadoras e motoristas.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": {
+          "type": "string",
+          "enum": ["COMPANY", "DRIVER"]
+        },
+        "companyName": { "type": "string" },
+        "sector": { "type": "string" },
+        "contactName": { "type": "string" },
+        "fleetOrTruckInfo": { "type": "string" },
+        "corridor": { "type": "string" },
+        "estimatedMonthlyBrl": { "type": "number" },
+        "aiPriorityScore": { "type": "integer" },
+        "stage": {
+          "type": "string",
+          "enum": ["PROSPECTING", "PITCH_SENT", "NEGOTIATION", "CLOSED_WON"]
+        },
+        "lastPitchSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "targetType", "companyName", "sector", "contactName", "fleetOrTruckInfo",
+        "corridor", "estimatedMonthlyBrl", "aiPriorityScore", "stage", "lastPitchSummary",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "FreightNegotiation": {
+      "title": "FreightNegotiation",
+      "description": "Mesa bilateral de negociação entre empresa e motorista sobre carga, horários, valores e encargos.",
+      "type": "object",
+      "properties": {
+        "creatorUid": { "type": "string" },
+        "companyUserId": { "type": "string" },
+        "driverUserId": { "type": "string" },
+        "participantUids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "openMarketplace": { "type": "boolean" },
+        "loadTitle": { "type": "string" },
+        "cargoType": { "type": "string" },
+        "originCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "distanceKm": { "type": "integer" },
+        "weightTons": { "type": "number" },
+        "companyName": { "type": "string" },
+        "driverName": { "type": "string" },
+        "truckPlate": { "type": "string" },
+        "pickupWindow": { "type": "string" },
+        "deliveryDeadline": { "type": "string" },
+        "loadingToleranceHours": { "type": "integer" },
+        "proposedFreightBrl": { "type": "number" },
+        "advancePaymentPct": { "type": "integer" },
+        "paymentTerms": { "type": "string" },
+        "tollIncluded": { "type": "boolean" },
+        "tollValueBrl": { "type": "number" },
+        "unloadingFeeBrl": { "type": "number" },
+        "detentionHourlyRateBrl": { "type": "number" },
+        "insuranceAndTaxPct": { "type": "number" },
+        "lastProposerUid": { "type": "string" },
+        "lastProposerRole": {
+          "type": "string",
+          "enum": ["COMPANY", "DRIVER"]
+        },
+        "roundCount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN_OFFER", "COUNTER_PROPOSAL", "AGREED", "REJECTED"]
+        },
+        "agreedByCompany": { "type": "boolean" },
+        "agreedByDriver": { "type": "boolean" },
+        "lastNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "creatorUid", "companyUserId", "driverUserId", "participantUids", "openMarketplace",
+        "loadTitle", "cargoType", "originCity", "destinationCity", "distanceKm", "weightTons",
+        "companyName", "driverName", "truckPlate", "pickupWindow", "deliveryDeadline",
+        "loadingToleranceHours", "proposedFreightBrl", "advancePaymentPct", "paymentTerms",
+        "tollIncluded", "tollValueBrl", "unloadingFeeBrl", "detentionHourlyRateBrl",
+        "insuranceAndTaxPct", "lastProposerUid", "lastProposerRole", "roundCount",
+        "status", "agreedByCompany", "agreedByDriver", "lastNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "NegotiationProposal": {
+      "title": "NegotiationProposal",
+      "description": "Registro imutável de cada proposta/contraproposta de carga, horários, valores e encargos.",
+      "type": "object",
+      "properties": {
+        "proposerUid": { "type": "string" },
+        "proposerName": { "type": "string" },
+        "proposerRole": {
+          "type": "string",
+          "enum": ["COMPANY", "DRIVER"]
+        },
+        "roundNumber": { "type": "integer" },
+        "pickupWindow": { "type": "string" },
+        "deliveryDeadline": { "type": "string" },
+        "loadingToleranceHours": { "type": "integer" },
+        "proposedFreightBrl": { "type": "number" },
+        "advancePaymentPct": { "type": "integer" },
+        "paymentTerms": { "type": "string" },
+        "tollIncluded": { "type": "boolean" },
+        "tollValueBrl": { "type": "number" },
+        "unloadingFeeBrl": { "type": "number" },
+        "detentionHourlyRateBrl": { "type": "number" },
+        "insuranceAndTaxPct": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "proposerUid", "proposerName", "proposerRole", "roundNumber",
+        "pickupWindow", "deliveryDeadline", "loadingToleranceHours",
+        "proposedFreightBrl", "advancePaymentPct", "paymentTerms",
+        "tollIncluded", "tollValueBrl", "unloadingFeeBrl",
+        "detentionHourlyRateBrl", "insuranceAndTaxPct", "notes", "createdAt"
+      ]
+    },
+    "NotificationAlert": {
+      "title": "NotificationAlert",
+      "description": "Alertas e notificações push de matchmaking, negociações, assinaturas e 2FA.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": {
+          "type": "string",
+          "enum": ["URGENT", "OPPORTUNITY", "SUCCESS", "SECURITY"]
+        },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "message", "severity", "read", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil autenticado, assinatura e 2FA isolados por usuário"
+    },
+    "/platform_subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/PlatformSubscription" },
+      "description": "Assinaturas de empresas e motoristas gerenciadas e recebidas pelo criador administrador"
+    },
+    "/freight_negotiations/{negotiationId}": {
+      "schema": { "$ref": "#/entities/FreightNegotiation" },
+      "description": "Negociações bilaterais entre empresas e motoristas sobre carga, horários, valores e encargos"
+    },
+    "/freight_negotiations/{negotiationId}/proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/NegotiationProposal" },
+      "description": "Histórico imutável de contrapropostas da negociação"
+    },
+    "/users/{userId}/trucks/{truckId}": {
+      "schema": { "$ref": "#/entities/Truck" },
+      "description": "Veículos da frota pertencentes ao usuário"
+    },
+    "/users/{userId}/loads/{loadId}": {
+      "schema": { "$ref": "#/entities/CargoLoad" },
+      "description": "Cargas e ofertas para matchmaking"
+    },
+    "/users/{userId}/route_history/{historyId}": {
+      "schema": { "$ref": "#/entities/RouteHistory" },
+      "description": "Histórico completo de viagens concluídas"
+    },
+    "/users/{userId}/sales_leads/{leadId}": {
+      "schema": { "$ref": "#/entities/SalesLead" },
+      "description": "Pipeline de prospecção autônoma para empresas e motoristas"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/NotificationAlert" },
+      "description": "Alertas e histórico de notificações push"
+    }
+  }
+}

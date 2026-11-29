@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">RotaCarga</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_cargo_ai">IA &amp; Cargas</string>
+    <string name="nav_negotiations">Negociar</string>
+    <string name="nav_sales">Prospectar</string>
+    <string name="nav_reports">Relatórios</string>
+    <string name="subscriptions_admin_title">Assinaturas &amp; Receita</string>
+    <string name="ai_simulation_notice">Modo Simulação Local — A IA generativa com Gemini requer a ativação do Firebase.</string>
+    <string name="notification_channel_name">Alertas de Frota e Rotas</string>
+    <string name="notification_channel_desc">Notificações de caminhões sem carga, negociações, assinaturas, 2FA e prospecção.</string>
+    <string name="content_desc_fleet_hero">Painel visual da frota e corredores rodoviários</string>
+    <string name="content_desc_avatar">Avatar do perfil do usuário</string>
+    <string name="content_desc_notifications">Central de notificações</string>
+    <string name="content_desc_profile">Perfil e segurança 2FA</string>
+    <string name="content_desc_subscriptions">Planos de assinatura e painel do criador</string>
+</resources>
